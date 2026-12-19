@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: estacionamento-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-estacionamento}
+      MYSQL_USER: ${DB_USERNAME:-estacionamento_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-senha_app}
+    ports:
+      - "3306:3306"
+    volumes:
+      - estacionamento_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: estacionamento-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/estacionamento?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${DB_USERNAME:-estacionamento_app}
+      DB_PASSWORD: ${DB_PASSWORD:-senha_app}
+      server.port: "8080"
+      app.cors.allowed-origins: "http://localhost:4200"
+    ports:
+      - "8080:8080"
+
+volumes:
+  estacionamento_data:

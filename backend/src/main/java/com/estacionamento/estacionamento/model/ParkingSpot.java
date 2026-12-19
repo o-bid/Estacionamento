@@ -6,7 +6,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "parking_spots", schema = "estacionamento")
+@Table(name = "parking_spots")
 @Data
 public class ParkingSpot {
 
@@ -17,8 +17,11 @@ public class ParkingSpot {
     @Column(nullable = false, unique = true, length = 10)
     private String spotNumber;
 
-    @Column(name = "is_available", columnDefinition = "TINYINT(1) DEEFAULT 1")
+    @Column(name = "is_available", columnDefinition = "BOOLEAN DEFAULT TRUE")
     private boolean isAvailable = true;
+
+    @Column(name = "reserved_at")
+    private LocalDateTime reservedAt;
 
     @PreUpdate
     public void preUpdate() {

@@ -1,150 +1,182 @@
 # Sistema de Estacionamento
 
-Aplicação em desenvolvimento para gerenciamento de vagas de estacionamento. O repositório contém uma API backend em Java com Spring Boot e uma interface frontend iniciada com Angular.
+Aplicação completa para gerenciamento de vagas de estacionamento, com **backend Java Spring Boot** e **frontend Angular**, comunicando via API REST.
 
-> **Status:** projeto em desenvolvimento. A estrutura atual ainda precisa de ajustes para que backend e frontend possam ser compilados e executados de ponta a ponta. Consulte a seção [Pendências conhecidas](#pendências-conhecidas) antes de iniciar.
+> **Status:** projeto funcional. Backend e frontend compilam e podem ser executados de ponta a ponta.
 
-## Tecnologias identificadas
+## Tecnologias
 
-- **Backend:** Java, Spring Boot, Spring Web, Spring Data JPA, Hibernate e Lombok (utilizado no código).
-- **Persistência:** MySQL.
-- **Frontend:** Angular e TypeScript.
-- **Comunicação:** API REST com JSON.
+| Camada | Tecnologias |
+|--------|-------------|
+| **Backend** | Java 17, Spring Boot 3.2.4, Spring Web, Spring Data JPA, Hibernate, Lombok, MySQL |
+| **Testes (backend)** | JUnit 5, Mockito, AssertJ, Spring Boot Test, H2 (banco em memória) |
+| **Frontend** | Angular 22, TypeScript, RxJS, Zone.js |
+| **Build** | Maven (backend), npm + Angular CLI (frontend) |
+| **Containerização** | Docker + Docker Compose |
 
-## Funcionalidades presentes no código
+## Funcionalidades
 
-- Consulta de vagas disponíveis.
-- Reserva de uma vaga informando seu número.
-- Verificação de vaga inexistente ou já ocupada.
-- Registro do estado de disponibilidade da vaga.
+- Consultar vagas disponíveis (`GET /api/parking`)
+- Reservar uma vaga informando seu número (`POST /api/parking/reserve`)
+- Validação de vaga inexistente (HTTP 404) e já ocupada (HTTP 409)
+- Tratamento centralizado de exceções com `@ControllerAdvice`
+- Frontend com listagem de vagas disponíveis e formulário de reserva
+- CORS configurável via variável de ambiente
+- Testes unitários de serviço e controller
 
-Essas funcionalidades estão representadas principalmente em `ParkingController`, `ParkingService`, `ParkingSpot` e `ReserveSpotComponent`. A integração completa ainda depende dos ajustes listados abaixo.
+## Estrutura do repositório
 
-## Estrutura atual do repositório
-
-```text
+```
 Estacionamento/
 ├── backend/
+│   ├── src/
+│   │   ├── main/java/com/estacionamento/estacionamento/
+│   │   │   ├── config/         (WebConfig, LoggingInterceptor)
+│   │   │   ├── controller/     (ParkingController)
+│   │   │   ├── exception/      (GlobalExceptionHandler, exceções customizadas)
+│   │   │   ├── model/          (ParkingSpot, ParkingRequest, ErrorResponse)
+│   │   │   ├── repository/     (ParkingSpotRepository)
+│   │   │   └── service/        (ParkingService)
+│   │   ├── main/resources/application.properties
+│   │   └── test/               (testes unitários)
+│   ├── Dockerfile
+│   └── pom.xml
+├── frontend/
 │   └── src/
-│       ├── main/
-│       │   ├── java/com/estacionamento/estacionamento/
-│       │   │   ├── config/
-│       │   │   ├── controller/
-│       │   │   ├── model/
-│       │   │   ├── repository/
-│       │   │   └── service/
-│       │   └── resources/application.properties
-│       └── test/
-└── frontend/
-    └── src/
-        ├── app/
-        │   └── reserve-spot/
-        ├── angular.json
-        ├── main.ts
-        ├── index.html
-        ├── package.json
-        └── styles.css
+│       ├── app/
+│       │   ├── app.config.ts
+│       │   ├── app.html
+│       │   ├── app.routes.ts
+│       │   └── reserve-spot/
+│       │       └── reserve-spot.component.ts
+│       ├── main.ts
+│       ├── index.html
+│       ├── styles.css
+│       ├── package.json
+│       ├── angular.json
+│       └── proxy.conf.json
+├── docker-compose.yml
+├── .env.example
+├── pom.xml
+├── mvnw / mvnw.cmd
+└── README.md
 ```
+
+## Endpoints da API
+
+| Método | Caminho | Descrição |
+|--------|---------|-----------|
+| `GET` | `/api/parking` | Lista vagas disponíveis |
+| `POST` | `/api/parking/reserve` | Reserva uma vaga (`{ "spotNumber": "A1" }`) |
 
 ## Pré-requisitos
 
-Para preparar o ambiente de desenvolvimento, serão necessários:
-
-- JDK compatível com a versão do Spring Boot que for definida no projeto.
-- MySQL Server.
-- Node.js e npm em versões compatíveis com a versão do Angular CLI escolhida.
-- Angular CLI, após a configuração correta das dependências do frontend.
-
-As versões exatas ainda não estão documentadas no projeto. Defina e registre essas versões antes de configurar CI/CD ou publicar a aplicação.
+- JDK 17+
+- MySQL 8.0 (ou Docker)
+- Node.js 20+ e npm
+- Angular CLI (opcional, via `npx`)
 
 ## Configuração do banco de dados
 
-O arquivo de configuração atual está em:
-
-`backend/src/main/resources/application.properties`
-
-Ele aponta para um banco MySQL chamado `estacionamento`, na porta `3307`, com usuário configurado localmente. Crie o banco e ajuste a URL, o usuário e a senha conforme seu ambiente.
-
-**Segurança:** não mantenha credenciais reais no Git. Use variáveis de ambiente ou um arquivo de configuração local fora do versionamento. Se alguma senha real já foi enviada ao GitHub, altere-a e remova-a do histórico conforme necessário.
-
-Exemplo de configuração por variáveis de ambiente (adapte o `application.properties` para lê-las):
+O backend lê as credenciais de variáveis de ambiente (com valores padrão):
 
 ```properties
-spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3307/estacionamento?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
-spring.datasource.username=${DB_USERNAME}
-spring.datasource.password=${DB_PASSWORD}
+spring.datasource.url=\${DB_URL:jdbc:mysql://localhost:3306/estacionamento?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+spring.datasource.username=\${DB_USERNAME:root}
+spring.datasource.password=\${DB_PASSWORD:}
 ```
+
+Copie `.env.example` para `.env` e preencha com os valores do seu ambiente antes de iniciar via Docker.
+
+**Segurança:** nunca commite credenciais reais. O `.env.example` está versionado apenas como referência.
 
 ## Executar o projeto
 
-### Backend
+### Com Docker Compose (recomendado)
 
-O ZIP analisado não contém `pom.xml` nem `build.gradle`. Portanto, ainda não há como fornecer um comando de inicialização reproduzível para o backend. Inclua o arquivo de build Maven ou Gradle, declare as dependências utilizadas e então documente aqui o comando de execução.
+```bash
+# Na raiz do projeto
+cp .env.example .env
+# edite o .env com suas senhas
 
-### Frontend
+docker-compose up --build
+```
 
-O workspace Angular está atualmente dentro de `frontend/src/`. O `package.json` incluído nesse diretório contém apenas uma dependência chamada `angular` e não declara o conjunto de pacotes do Angular Framework/CLI. Assim, os comandos abaixo só funcionarão depois de corrigir o manifesto e instalar as dependências oficiais compatíveis:
+- Backend: `http://localhost:8080`
+- Frontend: `http://localhost:4200`
+- MySQL: `localhost:3306`
+
+### Backend (local)
+
+```bash
+cd C:/caminho/para/estacionamento
+./mvnw spring-boot:run
+```
+
+Ou gere o JAR:
+```bash
+./mvnw clean package
+java -jar target/estacionamento-backend-1.0-SNAPSHOT.jar
+```
+
+### Frontend (local)
 
 ```bash
 cd frontend/src
 npm install
-npx ng serve
+npm start
 ```
 
-Quando configurado, o servidor de desenvolvimento do Angular normalmente fica disponível em `http://localhost:4200/`.
+O servidor de desenvolvimento fica em `http://localhost:4200` com proxy configurado para encaminhar `/api` para `http://localhost:8080`.
 
-## Endpoints representados no backend
+## Executar testes
 
-O controller contém operações para:
+### Backend
 
-| Método | Caminho pretendido | Descrição |
-|---|---|---|
-| `GET` | `/api/parking` | Consultar vagas disponíveis |
-| `POST` | `/api/parking/reserve` | Reservar uma vaga |
-
-O caminho base anotado no controller e alguns imports/trechos do código precisam ser corrigidos antes de considerar esses endpoints funcionais. Confirme o caminho efetivo após os ajustes e atualize esta tabela.
-
-Exemplo de corpo JSON esperado pela operação de reserva:
-
-```json
-{
-  "spotNumber": "A1"
-}
+```bash
+./mvnw test
 ```
 
-## Pendências conhecidas
+### Frontend
 
-Com base nos arquivos presentes nesta versão do projeto:
+```bash
+cd frontend/src
+npm test
+```
 
-1. **Build do backend:** não foi encontrado `pom.xml` nem `build.gradle` no ZIP.
-2. **Pacotes Java:** há declarações `package` e imports inconsistentes entre classes do pacote `com.estacionamento.estacionamento` e `com.estacionamento`.
-3. **Controller:** o mapeamento base aparece como `/api;parking`; revisar para `/api/parking` se esse for o caminho desejado.
-4. **Controller:** há um erro de digitação em `Excption` e faltam imports para algumas classes utilizadas.
-5. **Service/model:** revisar imports, tipos e propriedades; por exemplo, o service usa `reservedAt`, mas esse campo não aparece no model apresentado.
-6. **Banco:** `spring.jpa.hibernate.ddl-auto=create-drop` apaga e recria as tabelas ao iniciar a aplicação. É inadequado para dados persistentes; use uma estratégia apropriada ao ambiente e migrações para produção.
-7. **Credenciais:** a configuração atual contém usuário e senha diretamente no arquivo. Remova segredos do código versionado.
-8. **Frontend:** `package.json` não declara `@angular/core`, `@angular/common`, `@angular/router`, `@angular/forms`, `@angular/platform-browser` nem `@angular/cli`, embora o código importe módulos do Angular.
-9. **Rotas Angular:** `app.routes.ts` está vazio e o componente de reserva ainda precisa ser conectado à aplicação.
-10. **Integração HTTP:** configurar `provideHttpClient()` no bootstrap/configuração do Angular e definir a URL da API ou um proxy de desenvolvimento.
-11. **CORS e API:** restringir as origens permitidas em vez de liberar `*` quando a aplicação for publicada.
-12. **Testes:** ampliar os testes unitários e de integração para reserva, vaga indisponível e vaga inexistente.
+## Melhorias implementadas
 
-## Próximos passos sugeridos
+1. **Correção de pacotes Java:** todas as classes agora estão no pacote `com.estacionamento.estacionamento.*`, eliminando erros de importação.
+2. **Correção do mapeamento REST:** `@RequestMapping("/api/parking")` (antes estava `/api;parking`).
+3. **Correção de erros de digitação:** `Excption` → `Exception`, `DEEFAULT` → `DEFAULT`.
+4. **Imports ausentes:** `ParkingService`, `ParkingRequest`, `Optional`, `List`, etc.
+5. **Entidade `ParkingSpot`:** campo `reservedAt` adicionado; `schema` removido da tabela; typo na `columnDefinition` corrigido.
+6. **Exceções customizadas:** `ParkingSpotNotFoundException` e `ParkingSpotAlreadyReservedException` com `@ControllerAdvice` para respostas HTTP padronizadas (404, 409, 400, 500).
+7. **Credenciais externalizadas:** via variáveis de ambiente (`\${DB_URL}`, `\${DB_USERNAME}`, `\${DB_PASSWORD}`).
+8. **Estratégia JPA:** `ddl-auto=validate` (não apaga dados ao reiniciar).
+9. **Frontend Angular 22:** `package.json` corrigido com dependências oficiais do Angular (antes estava com AngularJS v1).
+10. **Rotas Angular:** `app.routes.ts` conectado ao `ReserveSpotComponent`.
+11. **HttpClient:** `provideHttpClient()` adicionado ao `app.config.ts`.
+12. **Proxy de desenvolvimento:** `proxy.conf.json` encaminha `/api` para o backend na porta 8080.
+13. **Componente frontend reescrito:** usa signals, lida com resposta `String` do backend, lista vagas disponíveis, estados de loading e mensagens de erro/sucesso.
+14. **Testes:** cobertura de serviço e controller com JUnit 5, Mockito e AssertJ.
+15. **Docker:** `Dockerfile` do backend e `docker-compose.yml` com MySQL para subir tudo com um comando.
+16. **`app.module.ts` removido:** conflito com componentes standalone resolvido.
 
-- Corrigir a estrutura do repositório para que `backend/` e `frontend/` sejam diretórios versionados pelo mesmo repositório Git, caso essa seja a arquitetura desejada.
-- Completar o build Maven/Gradle e padronizar os pacotes Java.
-- Corrigir o mapeamento REST e validar os endpoints.
-- Corrigir as dependências do Angular, configurar o cliente HTTP e ligar o componente às rotas.
-- Externalizar credenciais e substituir `create-drop` por uma estratégia segura de persistência.
-- Executar testes e documentar as versões efetivamente utilizadas.
+## Visual e Design
 
-## Contribuição
+O frontend foi completamente redesenhado com foco em experiência do usuário:
 
-1. Crie uma branch para sua alteração.
-2. Faça alterações pequenas e documentadas.
-3. Execute os testes disponíveis.
-4. Abra um Pull Request descrevendo o que foi alterado e como validar.
+- **Bootstrap 5.3.3:** framework CSS para layout responsivo e componentes padronizados
+- **Bootstrap Icons:** ícones vetoriais para enriquecer a interface
+- **Google Fonts (Inter):** tipografia moderna e legível
+- **Gradientes e cores:** paleta de azul primário com fundo suave em degradê
+- **Cards com hover:** vagas disponíveis exibidas em cards com efeito de elevação ao passar o mouse
+- **Estados de loading:** spinners e mensagens durante carregamento de dados
+- **Alertas animados:** mensagens de sucesso/erro com animação de entrada
+- **Design responsivo:** adapta-se automaticamente a dispositivos móveis e desktop
+- **Formulário moderno:** input group com ícone, validação visual e botão com estado de carregamento
 
 ## Licença
 
-Nenhuma licença foi identificada nos arquivos analisados. Defina uma licença antes de permitir reutilização ou distribuição do projeto.
+Defina uma licença antes de permitir reutilização ou distribuição do projeto.

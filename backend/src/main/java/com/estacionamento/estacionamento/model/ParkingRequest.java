@@ -1,17 +1,12 @@
-package com.estacionamento.model;
+package com.estacionamento.estacionamento.model;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
+@Data
 public class ParkingRequest {
+
     @NotBlank(message = "Número de vaga não pode estar em branco.")
     private String spotNumber;
 
-    public String getSpotNumber() {
-        return spotNumber;
-    }
-
-    public void setSpotNumber(String spotNumber) {
-        this.spotNumber = spotNumber;
-    }
 }
