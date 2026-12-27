@@ -1,0 +1,54 @@
+<div class="modal-custom" role="presentation">
+  <div class="modal-custom-backdrop" (click)="close.emit()"></div>
+  <div
+    class="modal-custom-dialog confirm-modal-dialog"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-label]="'Excluir vaga ' + spotNumber()"
+  >
+    <div class="modal-custom-content">
+      <div class="modal-custom-header">
+        <h5 class="modal-custom-title">🗑️ Excluir vaga</h5>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Fechar"
+          [disabled]="confirming()"
+          (click)="close.emit()"
+        ></button>
+      </div>
+
+      <div class="modal-custom-body">
+        <p class="mb-3">
+          Tem certeza que deseja excluir a vaga <strong>{{ spotNumber() }}</strong>?
+        </p>
+        <div class="alert alert-warning py-2 small mb-0" role="alert">
+          ⚠️ Não é possível excluir vagas ocupadas. Se a vaga estiver reservada, libere-a antes de
+          excluir.
+        </div>
+      </div>
+
+      <div class="modal-custom-footer">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="confirming()"
+          (click)="close.emit()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="confirming()"
+          (click)="confirm.emit()"
+        >
+          @if (confirming()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

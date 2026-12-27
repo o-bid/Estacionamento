@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
-import { ReserveSpotComponent } from './reserve-spot/reserve-spot.component';
+import { ParkingLotComponent } from './features/parking-lot/parking-lot.component';
 
 export const routes: Routes = [
-  { path: '', component: ReserveSpotComponent },
+  { path: '', component: ParkingLotComponent },
   { path: '**', redirectTo: '' },
 ];

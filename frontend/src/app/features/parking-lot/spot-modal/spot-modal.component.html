@@ -1,0 +1,102 @@
+<div class="modal-custom" role="presentation">
+  <div class="modal-custom-backdrop" (click)="onClose()"></div>
+  <div
+    class="modal-custom-dialog spot-modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title()"
+  >
+    <div class="modal-custom-content">
+      <div class="modal-custom-header">
+        <h5 class="modal-custom-title">{{ title() }}</h5>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Fechar"
+          [disabled]="saving()"
+          (click)="onClose()"
+        ></button>
+      </div>
+
+      <div class="modal-custom-body">
+        @if (mode() === 'reserve') {
+          <div class="mb-3">
+            <label class="form-label" for="spotNumberReadonly">Número da vaga</label>
+            <input
+              #primaryInput
+              id="spotNumberReadonly"
+              class="form-control"
+              [value]="spotNumber()"
+              readonly
+            />
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="plate">Placa (opcional)</label>
+            <input
+              id="plate"
+              type="text"
+              class="form-control plate-input"
+              placeholder="ABC1D23 ou ABC-1234"
+              autocomplete="off"
+              [ngModel]="plate()"
+              (ngModelChange)="onPlateChange($event)"
+            />
+            <div class="form-text">Formatos aceitos: ABC1234 ou ABC1D23</div>
+          </div>
+        } @else {
+          <div class="mb-3">
+            <label class="form-label" for="spotNumber">Número da vaga</label>
+            <input
+              #primaryInput
+              id="spotNumber"
+              type="text"
+              class="form-control"
+              placeholder="Ex.: E1"
+              autocomplete="off"
+              [ngModel]="spotNumber()"
+              (ngModelChange)="onSpotNumberChange($event)"
+            />
+            <div class="form-text">Use letras e números, como A1, B12 ou E1.</div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="spotType">Tipo</label>
+            <select
+              id="spotType"
+              class="form-select"
+              [ngModel]="type()"
+              (ngModelChange)="setType($event)"
+            >
+              <option value="CARRO">🚗 Carro</option>
+              <option value="MOTO">🏍️ Moto</option>
+              <option value="ACESSIVEL">♿ Acessível</option>
+            </select>
+          </div>
+        }
+      </div>
+
+      <div class="modal-custom-footer">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="saving()"
+          (click)="onClose()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!canSubmit() || saving()"
+          (click)="onSave()"
+        >
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          {{ submitLabel() }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
