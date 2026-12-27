@@ -18,14 +18,18 @@ Aplicação completa para gerenciamento de vagas de estacionamento, com **backen
 
 ## Funcionalidades
 
-- Consultar vagas disponíveis (`GET /api/parking`)
-- Reservar uma vaga informando seu número (`POST /api/parking/reserve`)
-- Resposta padronizada em JSON (DTOs), inclusive para erros
-- Validação de vaga inexistente (HTTP 404), já ocupada (HTTP 409) e payload inválido (HTTP 400)
+- **Dashboard** com estatísticas em tempo real: total, disponíveis, ocupadas, taxa de ocupação e totais por tipo (`GET /api/parking/stats`)
+- **Listagem completa de vagas** com filtros por disponibilidade e tipo (`GET /api/parking?available=&type=`)
+- **Criar vaga** com número e tipo — carro, moto ou acessível (`POST /api/parking`)
+- **Reservar vaga** com placa opcional do veículo, validada no domínio (formato antigo `ABC1234` ou Mercosul `ABC1D23`) (`POST /api/parking/reserve`)
+- **Liberar vaga** — devolve a vaga ao disponível e limpa placa/data (`POST /api/parking/{n}/release`)
+- **Editar vaga** — renomear número e/ou trocar o tipo, com proteção contra número duplicado (`PUT /api/parking/{n}`)
+- **Excluir vaga** — somente quando disponível (`DELETE /api/parking/{n}`)
+- Respostas padronizadas em JSON (DTOs), inclusive para erros (400 validação, 404 inexistente, 409 conflito)
 - Tratamento centralizado de exceções com `@RestControllerAdvice` (sem vazar detalhes internos)
 - Reserva concorrente protegida com trava pessimista no banco
-- Seed automático das vagas (A1–A5, B1–B5) via Flyway
-- Frontend com listagem de vagas, formulário de reserva e estados de loading/erro/sucesso
+- **Dados fake de teste** via Flyway: 20 vagas (A1–D5), 3 tipos e 5 vagas ocupadas com placas brasileiras
+- Frontend responsivo (mobile-first) com dashboard, filtros, cards de vagas, modais e feedback via toast
 - CORS configurável via variável de ambiente
 - Health check do backend (`/actuator/health`) usado pelo Docker Compose
 
@@ -36,15 +40,15 @@ O backend segue uma estrutura de camadas com separação de responsabilidades, o
 ```
 backend/src/main/java/com/estacionamento/
 ├── domain/                  # Camada de domínio (sem dependência de framework)
-│   ├── model/               #   ParkingSpot (agregado com regra de negócio em reserve())
+│   ├── model/               #   ParkingSpot (agregado com reserve()/release()), SpotType
 │   ├── repository/          #   ParkingSpotRepository (porta de persistência)
-│   └── exception/           #   DomainException, ParkingSpotNotFoundException, ...
-├── application/             # Casos de uso (ParkingService, @Transactional)
+│   └── exception/           #   DomainException + exceções de negócio (404/409/400)
+├── application/             # Casos de uso (ParkingService, ParkingStats, @Transactional)
 ├── infrastructure/          # Detalhes técnicos
 │   ├── persistence/         #   Spring Data JPA + adapter da porta do domínio
 │   └── config/              #   WebConfig (CORS), LoggingInterceptor
 └── web/                     # Interface REST
-    ├── ParkingController    #   Endpoints
+    ├── ParkingController    #   Endpoints (CRUD, reserva, liberação, stats)
     ├── dto/                 #   Records de request/response (não expõe entidades)
     └── handler/             #   GlobalExceptionHandler
 ```
@@ -65,7 +69,9 @@ frontend/src/app/
 ├── core/
 │   ├── models/parking.model.ts     # Interfaces tipadas da API
 │   └── services/parking.service.ts # Camada de acesso à API (HttpClient)
-├── reserve-spot/                   # Componente da reserva (template/estilos separados)
+├── features/parking-lot/           # Página principal (dashboard + filtros + cards + ações)
+│   ├── spot-modal/                 #   Modal de criar/editar/reservar
+│   └── confirm-modal/              #   Confirmação de exclusão
 ├── app.routes.ts / app.config.ts   # Roteamento e providers
 ```
 
@@ -101,10 +107,46 @@ Estacionamento/
 
 ## Endpoints da API
 
-| Método | Caminho | Corpo | Sucesso (200) | Erros |
-|--------|---------|-------|---------------|-------|
-| `GET` | `/api/parking` | — | `[{ "id": 1, "spotNumber": "A1", "available": true, "reservedAt": null }]` | — |
-| `POST` | `/api/parking/reserve` | `{ "spotNumber": "A1" }` | `{ "message": "Vaga A1 reservada com sucesso!" }` | `400` validação · `404` inexistente · `409` ocupada |
+| Método | Caminho | Corpo | Sucesso | Erros |
+|--------|---------|-------|---------|-------|
+| `GET` | `/api/parking` | — | `200` lista de vagas (filtros `?available=true\|false&type=CARRO\|MOTO\|ACESSIVEL`) | — |
+| `GET` | `/api/parking/stats` | — | `200` estatísticas do dashboard | — |
+| `POST` | `/api/parking` | `{ "spotNumber": "E1", "type": "MOTO" }` | `201` vaga criada | `400` · `409` número duplicado |
+| `POST` | `/api/parking/reserve` | `{ "spotNumber": "A1", "plate": "ABC1D23" }` | `200` vaga reservada | `400` placa inválida · `404` · `409` ocupada |
+| `POST` | `/api/parking/{n}/release` | — | `200` vaga liberada | `404` · `409` não reservada |
+| `PUT` | `/api/parking/{n}` | `{ "spotNumber": "A10", "type": "ACESSIVEL" }` | `200` vaga atualizada | `400` · `404` · `409` número duplicado |
+| `DELETE` | `/api/parking/{n}` | — | `204` | `404` · `409` reservada |
+
+Exemplo de vaga:
+
+```json
+{
+  "id": 2,
+  "spotNumber": "A2",
+  "type": "CARRO",
+  "available": false,
+  "plate": "ABC1D23",
+  "reservedAt": "2026-12-20T08:15:00"
+}
+```
+
+> `plate` e `reservedAt` são omitidos quando a vaga está disponível.
+
+Exemplo de estatísticas:
+
+```json
+{
+  "total": 20,
+  "available": 15,
+  "reserved": 5,
+  "occupancyRate": 25.0,
+  "byType": {
+    "CARRO": { "total": 13, "available": 8 },
+    "MOTO": { "total": 4, "available": 4 },
+    "ACESSIVEL": { "total": 3, "available": 3 }
+  }
+}
+```
 
 Formato de erro (padrão):
 
@@ -142,7 +184,9 @@ Copie `.env.example` para `.env` e preencha com os valores do seu ambiente antes
 O schema é gerenciado pelo **Flyway** (`backend/src/main/resources/db/migration/`):
 
 - `V1__create_parking_spots.sql` — criação da tabela
-- `V2__seed_parking_spots.sql` — seed das vagas padrão
+- `V2__seed_parking_spots.sql` — seed inicial das vagas (A1–B5)
+- `V3__add_type_and_plate.sql` — colunas de tipo e placa do veículo
+- `V4__expand_fake_data.sql` — **dados fake**: 20 vagas (A1–D5), tipos variados e 5 ocupadas com placas
 
 ## Executar o projeto
 
