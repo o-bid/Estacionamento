@@ -3,6 +3,7 @@ package com.estacionamento.infrastructure.persistence;
 import com.estacionamento.domain.model.ParkingSpot;
 import com.estacionamento.domain.repository.ParkingSpotRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,6 +19,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ParkingSpotRepositoryAdapter implements ParkingSpotRepository {
 
+    private static final Sort BY_SPOT_NUMBER = Sort.by(Sort.Direction.ASC, "spotNumber");
+
     private final ParkingSpotJpaRepository jpaRepository;
 
     @Override
@@ -26,12 +29,22 @@ public class ParkingSpotRepositoryAdapter implements ParkingSpotRepository {
     }
 
     @Override
+    public boolean existsBySpotNumber(String spotNumber) {
+        return jpaRepository.existsBySpotNumber(spotNumber);
+    }
+
+    @Override
+    public List<ParkingSpot> findAll() {
+        return jpaRepository.findAll(BY_SPOT_NUMBER);
+    }
+
+    @Override
     public ParkingSpot save(ParkingSpot spot) {
         return jpaRepository.save(spot);
     }
 
     @Override
-    public List<ParkingSpot> findAllAvailable() {
-        return jpaRepository.findAllAvailableSpots();
+    public void delete(ParkingSpot spot) {
+        jpaRepository.delete(spot);
     }
 }

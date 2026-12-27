@@ -1,7 +1,11 @@
 package com.estacionamento.web.handler;
 
+import com.estacionamento.domain.exception.DomainException;
+import com.estacionamento.domain.exception.InvalidVehiclePlateException;
+import com.estacionamento.domain.exception.ParkingSpotAlreadyExistsException;
 import com.estacionamento.domain.exception.ParkingSpotAlreadyReservedException;
 import com.estacionamento.domain.exception.ParkingSpotNotFoundException;
+import com.estacionamento.domain.exception.ParkingSpotNotReservedException;
 import com.estacionamento.web.dto.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -17,7 +21,7 @@ import java.util.Map;
 /**
  * Tratamento centralizado de exceções da API.
  *
- * <p>Exceções de domínio viram respostas HTTP previsíveis (404/409); erros inesperados
+ * <p>Exceções de domínio viram respostas HTTP previsíveis (400/404/409); erros inesperados
  * são registrados em log e respondidos com mensagem genérica, sem expor detalhes internos.</p>
  */
 @Slf4j
@@ -31,11 +35,25 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ex.getMessage()));
     }
 
-    @ExceptionHandler(ParkingSpotAlreadyReservedException.class)
-    public ResponseEntity<ErrorResponse> handleAlreadyReserved(ParkingSpotAlreadyReservedException ex) {
-        log.warn("Reserva conflitante: {}", ex.getMessage());
+    @ExceptionHandler({ParkingSpotAlreadyReservedException.class, ParkingSpotNotReservedException.class})
+    public ResponseEntity<ErrorResponse> handleConflict(DomainException ex) {
+        log.warn("Conflito de estado de vaga: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(ParkingSpotAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleAlreadyExists(ParkingSpotAlreadyExistsException ex) {
+        log.warn("Número de vaga duplicado: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidVehiclePlateException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidPlate(InvalidVehiclePlateException ex) {
+        log.warn("Placa inválida: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

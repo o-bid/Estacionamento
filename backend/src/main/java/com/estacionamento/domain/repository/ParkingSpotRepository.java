@@ -20,12 +20,22 @@ public interface ParkingSpotRepository {
     Optional<ParkingSpot> findBySpotNumber(String spotNumber);
 
     /**
+     * Verifica se já existe uma vaga com o número informado.
+     */
+    boolean existsBySpotNumber(String spotNumber);
+
+    /**
+     * Retorna todas as vagas, ordenadas pelo número.
+     */
+    List<ParkingSpot> findAll();
+
+    /**
      * Persiste o estado atual da vaga.
      */
     ParkingSpot save(ParkingSpot spot);
 
     /**
-     * Retorna todas as vagas disponíveis.
+     * Remove a vaga.
      */
-    List<ParkingSpot> findAllAvailable();
+    void delete(ParkingSpot spot);
 }

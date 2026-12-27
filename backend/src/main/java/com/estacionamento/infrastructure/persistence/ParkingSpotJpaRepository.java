@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -23,6 +22,5 @@ public interface ParkingSpotJpaRepository extends JpaRepository<ParkingSpot, Lon
     @Query("SELECT p FROM ParkingSpot p WHERE p.spotNumber = :spotNumber")
     Optional<ParkingSpot> findBySpotNumberWithLock(@Param("spotNumber") String spotNumber);
 
-    @Query("SELECT p FROM ParkingSpot p WHERE p.available = true")
-    List<ParkingSpot> findAllAvailableSpots();
+    boolean existsBySpotNumber(String spotNumber);
 }
