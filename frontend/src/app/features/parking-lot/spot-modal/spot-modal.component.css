@@ -1,0 +1,12 @@
+/* Modal de formulário de vaga */
+
+.spot-modal-dialog {
+  max-width: 26rem;
+}
+
+/* Placa em fonte monoespaçada e sempre em maiúsculas */
+.plate-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

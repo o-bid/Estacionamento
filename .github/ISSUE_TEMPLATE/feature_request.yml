@@ -1,0 +1,33 @@
+name: Sugestão de Funcionalidade
+description: Proponha uma nova funcionalidade ou melhoria no sistema.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por sugerir uma melhoria! Descreva o máximo possível para avaliarmos a proposta.
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Descreva a funcionalidade ou melhoria que você gostaria de ver.
+      placeholder: Ex.: Adicionar filtro por placa na listagem de veículos.
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema que resolve
+      description: Qual dificuldade ou dor esse problema causa hoje?
+      placeholder: Ex.: Hoje é preciso percorrer toda a listagem para encontrar um veículo específico.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+      description: Soluções alternativas que você pensou (opcional).
+      placeholder: Ex.: Exportar a listagem para CSV e filtrar fora do sistema.
+    validations:
+      required: false

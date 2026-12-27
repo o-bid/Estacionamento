@@ -1,0 +1,152 @@
+/* Página principal do estacionamento */
+
+.parking-header h1 {
+  letter-spacing: -0.02em;
+}
+
+/* Cards de estatísticas */
+.stat-card {
+  border: 0;
+  box-shadow: 0 0.125rem 0.5rem rgba(15, 23, 42, 0.06);
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Chips por tipo */
+.type-chip {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #374151;
+  background-color: #fff;
+  border: 1px solid #e5e7eb;
+  padding: 0.45em 0.85em;
+}
+
+/* Toolbar */
+.toolbar-search {
+  flex: 1 1 auto;
+}
+
+.toolbar-select {
+  flex: 0 1 11rem;
+  width: auto;
+  min-width: 9.5rem;
+}
+
+.toolbar-new {
+  white-space: nowrap;
+}
+
+/* Cards de vaga */
+.spot-card {
+  border-width: 2px;
+  border-radius: 0.75rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.spot-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(15, 23, 42, 0.1);
+}
+
+.spot-card.spot-available {
+  border-color: #198754;
+}
+
+.spot-card.spot-occupied {
+  border-color: #dc3545;
+}
+
+.spot-number {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.spot-details {
+  min-height: 1.5rem;
+}
+
+/* Placa em fonte monoespaçada */
+.plate-chip {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #3730a3;
+  background-color: #eef2ff;
+  border-radius: 0.375rem;
+  padding: 0.2rem 0.5rem;
+}
+
+/* Ações do card */
+.spot-actions .btn {
+  flex: 1 1 auto;
+}
+
+/* Estado vazio */
+.empty-state-icon {
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+/* Pilha de toasts */
+.toast-stack {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.custom-toast {
+  margin-bottom: 0;
+  box-shadow: 0 0.5rem 1rem rgba(15, 23, 42, 0.15);
+  animation: toast-in 0.25s ease-out;
+  pointer-events: auto;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ajustes mobile */
+@media (max-width: 767.98px) {
+  .toolbar-select {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .toast-stack {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+  }
+}

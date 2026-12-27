@@ -1,0 +1,274 @@
+<div class="container py-4 py-md-5">
+  <!-- Cabeçalho -->
+  <header class="mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+      <div>
+        <h1 class="h3 mb-1 fw-bold">🚗 Sistema de Estacionamento</h1>
+        <p class="text-muted mb-0 small">Gestão inteligente de vagas</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dashboard de estatísticas -->
+  <section class="mb-4" aria-label="Resumo do estacionamento">
+    <div class="row row-cols-2 row-cols-md-4 g-3">
+      <div class="col">
+        <div class="card stat-card h-100">
+          <div class="card-body py-3">
+            <div class="stat-label">Total de vagas</div>
+            <div class="stat-value">{{ stats()?.total ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card stat-card h-100">
+          <div class="card-body py-3">
+            <div class="stat-label">Disponíveis</div>
+            <div class="stat-value text-success">{{ stats()?.available ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card stat-card h-100">
+          <div class="card-body py-3">
+            <div class="stat-label">Ocupadas</div>
+            <div class="stat-value text-danger">{{ stats()?.reserved ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card stat-card h-100">
+          <div class="card-body py-3">
+            <div class="stat-label">Taxa de ocupação</div>
+            <div class="stat-value">{{ formatOccupancy(stats()?.occupancyRate) }}</div>
+            <div
+              class="progress mt-2"
+              role="progressbar"
+              style="height: 6px"
+              aria-label="Taxa de ocupação"
+              [attr.aria-valuenow]="stats()?.occupancyRate ?? 0"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div class="progress-bar" [style.width.%]="stats()?.occupancyRate ?? 0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chips por tipo de vaga -->
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      @for (chip of typeChips(); track chip.type) {
+        <span class="badge type-chip">
+          {{ chip.icon }} {{ chip.label }} {{ chip.available }}/{{ chip.total }}
+        </span>
+      }
+    </div>
+  </section>
+
+  <!-- Barra de ferramentas e filtros -->
+  <section class="mb-3" aria-label="Filtros e ações">
+    <div class="d-flex flex-column flex-md-row gap-2 align-items-stretch">
+      <div class="input-group toolbar-search">
+        <span class="input-group-text" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          class="form-control"
+          placeholder="Buscar por número (ex.: A1)"
+          aria-label="Buscar por número da vaga"
+          autocomplete="off"
+          [ngModel]="filters().search"
+          (ngModelChange)="setFilter('search', $event)"
+        />
+      </div>
+
+      <select
+        class="form-select toolbar-select"
+        aria-label="Filtrar por status"
+        [ngModel]="filters().status"
+        (ngModelChange)="setFilter('status', $event)"
+      >
+        <option value="all">Todas</option>
+        <option value="available">Disponíveis</option>
+        <option value="reserved">Ocupadas</option>
+      </select>
+
+      <select
+        class="form-select toolbar-select"
+        aria-label="Filtrar por tipo"
+        [ngModel]="filters().type"
+        (ngModelChange)="setFilter('type', $event)"
+      >
+        <option value="all">Todos</option>
+        <option value="CARRO">Carro</option>
+        <option value="MOTO">Moto</option>
+        <option value="ACESSIVEL">Acessível</option>
+      </select>
+
+      @if (hasActiveFilter()) {
+        <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">
+          Limpar filtros
+        </button>
+      }
+
+      <button type="button" class="btn btn-primary toolbar-new" (click)="openCreate()">
+        + Nova vaga
+      </button>
+    </div>
+  </section>
+
+  <!-- Conteúdo principal -->
+  @if (loading()) {
+    <div class="text-center py-5" data-testid="loading">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Carregando vagas...</span>
+      </div>
+      <p class="text-muted small mt-2 mb-0">Carregando vagas...</p>
+    </div>
+  } @else if (filteredSpots().length === 0) {
+    <div class="empty-state text-center py-5">
+      <div class="empty-state-icon" aria-hidden="true">🚧</div>
+      <p class="fw-semibold mb-3">Nenhuma vaga encontrada</p>
+      @if (hasActiveFilter()) {
+        <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">
+          Limpar filtros
+        </button>
+      } @else {
+        <button type="button" class="btn btn-primary" (click)="openCreate()">+ Nova vaga</button>
+      }
+    </div>
+  } @else {
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+      @for (spot of filteredSpots(); track spot.id) {
+        <div class="col">
+          <div
+            class="card spot-card h-100 d-flex flex-column"
+            [class.spot-available]="spot.available"
+            [class.spot-occupied]="!spot.available"
+          >
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start gap-1 mb-2">
+                <span class="spot-number">{{ spot.spotNumber }}</span>
+                <span
+                  class="badge"
+                  [class.bg-primary]="spot.type === 'CARRO'"
+                  [class.bg-info]="spot.type === 'MOTO'"
+                  [class.bg-success]="spot.type === 'ACESSIVEL'"
+                >
+                  {{ typeIcon(spot.type) }} {{ typeLabel(spot.type) }}
+                </span>
+              </div>
+
+              <div class="mb-2">
+                @if (spot.available) {
+                  <span class="badge bg-success">Disponível</span>
+                } @else {
+                  <span class="badge bg-danger">Ocupada</span>
+                }
+              </div>
+
+              @if (!spot.available) {
+                <div class="spot-details">
+                  @if (spot.plate) {
+                    <span class="plate-chip">{{ spot.plate }}</span>
+                  }
+                  @if (spot.reservedAt) {
+                    <div class="small text-muted mt-1">
+                      🕐 {{ formatDate(spot.reservedAt) }}
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="btn-group btn-group-sm w-100 flex-wrap spot-actions mt-auto pt-3">
+                @if (spot.available) {
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    [disabled]="saving()"
+                    (click)="openReserve(spot)"
+                  >
+                    Reservar
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-outline-warning"
+                    [disabled]="saving()"
+                    (click)="releaseSpot(spot)"
+                  >
+                    Liberar
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  [disabled]="saving()"
+                  (click)="openEdit(spot)"
+                >
+                  Editar
+                </button>
+
+                @if (spot.available) {
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    [disabled]="saving()"
+                    (click)="openDelete(spot)"
+                  >
+                    Excluir
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Toasts de feedback -->
+  <div class="toast-stack" aria-live="polite" aria-atomic="true">
+    @for (toast of toasts(); track toast.id) {
+      <div
+        class="alert alert-dismissible fade show custom-toast"
+        [class.alert-success]="toast.type === 'success'"
+        [class.alert-danger]="toast.type === 'error'"
+        role="alert"
+      >
+        {{ toast.message }}
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Fechar"
+          (click)="dismissToast(toast.id)"
+        ></button>
+      </div>
+    }
+  </div>
+
+  <!-- Modais -->
+  @if (activeModal(); as modal) {
+    @if (modal.mode === 'delete') {
+      <app-confirm-modal
+        [spotNumber]="modal.spot.spotNumber"
+        [confirming]="saving()"
+        (close)="closeModal()"
+        (confirm)="confirmDelete()"
+      />
+    } @else {
+      <app-spot-modal
+        [mode]="modal.mode"
+        [spot]="modal.spot ?? null"
+        [saving]="saving()"
+        (close)="closeModal()"
+        (save)="onSpotModalSubmit($event)"
+      />
+    }
+  }
+</div>
