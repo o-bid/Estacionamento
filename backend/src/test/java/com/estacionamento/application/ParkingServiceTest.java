@@ -1,10 +1,9 @@
-package com.estacionamento.estacionamento;
+package com.estacionamento.application;
 
-import com.estacionamento.estacionamento.exception.ParkingSpotAlreadyReservedException;
-import com.estacionamento.estacionamento.exception.ParkingSpotNotFoundException;
-import com.estacionamento.estacionamento.model.ParkingSpot;
-import com.estacionamento.estacionamento.repository.ParkingSpotRepository;
-import com.estacionamento.estacionamento.service.ParkingService;
+import com.estacionamento.domain.exception.ParkingSpotAlreadyReservedException;
+import com.estacionamento.domain.exception.ParkingSpotNotFoundException;
+import com.estacionamento.domain.model.ParkingSpot;
+import com.estacionamento.domain.repository.ParkingSpotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,7 +16,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ParkingServiceTest {
@@ -32,24 +32,22 @@ class ParkingServiceTest {
 
     @BeforeEach
     void setUp() {
-        spot = new ParkingSpot();
-        spot.setId(1L);
-        spot.setSpotNumber("A1");
-        spot.setAvailable(true);
+        spot = ParkingSpot.create("A1");
     }
 
     @Test
-    void deveReservarVagaDisponível() {
+    void deveReservarVagaDisponivel() {
         when(repository.findBySpotNumber("A1")).thenReturn(Optional.of(spot));
 
         service.reserveSpot("A1");
 
         assertThat(spot.isAvailable()).isFalse();
+        assertThat(spot.getReservedAt()).isNotNull();
         verify(repository).save(spot);
     }
 
     @Test
-    void deveLançarExceçãoQuandoVagaNãoEncontrada() {
+    void deveLancarExcecaoQuandoVagaNaoEncontrada() {
         when(repository.findBySpotNumber("B2")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.reserveSpot("B2"))
@@ -58,8 +56,8 @@ class ParkingServiceTest {
     }
 
     @Test
-    void deveLançarExceçãoQuandoVagaJáReservada() {
-        spot.setAvailable(false);
+    void deveLancarExcecaoQuandoVagaJaReservada() {
+        spot.reserve();
         when(repository.findBySpotNumber("A1")).thenReturn(Optional.of(spot));
 
         assertThatThrownBy(() -> service.reserveSpot("A1"))
@@ -68,17 +66,13 @@ class ParkingServiceTest {
     }
 
     @Test
-    void deveRetornarApenasVagasDisponíveis() {
-        ParkingSpot unavailable = new ParkingSpot();
-        unavailable.setId(2L);
-        unavailable.setSpotNumber("A2");
-        unavailable.setAvailable(false);
-
-        when(repository.findByIsAvailableTrue()).thenReturn(List.of(spot));
+    void deveRetornarApenasVagasDisponiveis() {
+        when(repository.findAllAvailable()).thenReturn(List.of(spot));
 
         List<ParkingSpot> available = service.getAvailableSpots();
 
         assertThat(available).hasSize(1);
         assertThat(available.get(0).getSpotNumber()).isEqualTo("A1");
+        assertThat(available.get(0).isAvailable()).isTrue();
     }
 }
