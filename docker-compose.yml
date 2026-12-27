@@ -4,7 +4,7 @@ services:
     container_name: estacionamento-db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: ${DB_NAME:-estacionamento}
       MYSQL_USER: ${DB_USERNAME:-estacionamento_app}
       MYSQL_PASSWORD: ${DB_PASSWORD:-senha_app}
@@ -26,13 +26,30 @@ services:
       db:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:mysql://db:3306/estacionamento?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_URL: jdbc:mysql://db:3306/${DB_NAME:-estacionamento}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
       DB_USERNAME: ${DB_USERNAME:-estacionamento_app}
       DB_PASSWORD: ${DB_PASSWORD:-senha_app}
-      server.port: "8080"
-      app.cors.allowed-origins: "http://localhost:4200"
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:4200,http://localhost:4201
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: estacionamento-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "4201:80"
 
 volumes:
   estacionamento_data:
