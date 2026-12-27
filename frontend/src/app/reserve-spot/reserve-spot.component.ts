@@ -1,89 +1,101 @@
-import { Component } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import {FormsModule} from '@angular/forms';
-import {CommonModule} from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ParkingService } from '../core/services/parking.service';
+import { ApiErrorResponse, ParkingSpot } from '../core/models/parking.model';
 
-interface ParkingRequest {
-  spotNumber: string;
-}
+type MessageType = 'success' | 'error';
 
 @Component({
   selector: 'app-reserve-spot',
-  standalone : true,
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
-  template: `
-    <div class="container mt-4">
-  <div class="row justify-content-center mb-3">
-    <h2 class="text-primary">🚗 Sistema de Estacionamento</h2>
-  </div>
-
-  <form (ngSubmit)="onReserve()" class="w-75 p-4 shadow-sm border rounded bg-light">
-    <input
-      type="text"
-      placeholder="Digite o número da vaga (ex: A1)"
-      [(ngModel)]="spotNumber"
-      name="spotNumber"
-      class="form-control mb-3 w-100"
-      required
-      [class.is-invalid]="!spotNumber && spotNumber.trim() === ''"
-    />
-
-    <button type="submit" [disabled]="loading" class="btn btn-primary w-100">
-      {{ loading ? 'Reservando...' : '✅ Reservar Vaga' }}
-    </button>
-  </form>
-
-  <div *ngIf="message && message.length > 0" class="mt-3 alert alert-info text-center fade show">
-    {{ message }}
-  </div>
-</div>
-
-
-  `,
-  styles: [`
-    .container { max-width: 600px; margin: auto; padding: 20px; }
-    input { width: 100%; padding: 12px; border-radius: 8px; }
-    button { background-color: #3498db; color:white; font-weight:bold; padding:12px 24px; border:none; cursor:pointer; margin-top:15px;}
-    .alert-success { background:#d4edda; color:#155724; }
-  `]
+  standalone: true,
+  imports: [FormsModule],
+  templateUrl: './reserve-spot.component.html',
+  styleUrl: './reserve-spot.component.css',
 })
-export class ReserveSpotComponent {
+export class ReserveSpotComponent implements OnInit {
+  private readonly parkingService = inject(ParkingService);
+
+  /** Lista de vagas retornada pela API. */
+  readonly spots = signal<ParkingSpot[]>([]);
+  /** Indica carregamento em andamento (listagem ou reserva). */
+  readonly loading = signal(false);
+  /** Mensagem de feedback exibida ao usuário. */
+  readonly message = signal<string | null>(null);
+  /** Tipo da mensagem de feedback: sucesso ou erro. */
+  readonly messageType = signal<MessageType | null>(null);
+
+  /** Valor do campo de texto (vaga a reservar). */
   spotNumber = '';
-  message = '';
-  loading = false;
 
-  constructor(private http: HttpClient) {}
-
-  onReserve() {
-    this.loading = true;
-
-    const request: ParkingRequest = { spotNumber: this.spotNumber.trim() };
-
-    this.http.post<any>('/api/parking/reserve', request)
-      .subscribe(
-        (res) => {
-          this.message = res.body || "Vaga reservada com sucesso!";
-          this.loading = false;
-        },
-        err => {
-          console.error('Erro na API:', err);
-
-          if (err.status === 409) {
-            this.message = '❌ Vaga já está ocupada! Tente outra.';
-          } else if (err.status === 500) {
-            this.message = '⚠️ Erro interno do servidor. Por favor, tente novamente.';
-          } else if (err.status === 404 || err.status === 400) {
-            this.message = '🔍 Vaga não encontrada ou campo inválido.';
-          } else {
-            this.message = `Erro de rede: ${err.message}`;
-          }
-
-          this.loading = false;
-        }
-      );
+  ngOnInit(): void {
+    this.loadSpots();
   }
 
+  /** Carrega a lista de vagas do servidor. */
+  loadSpots(): void {
+    this.loading.set(true);
+    this.parkingService.getAvailableSpots().subscribe({
+      next: (spots) => {
+        this.spots.set(spots);
+        this.loading.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.loading.set(false);
+        this.showMessage(this.extractErrorMessage(error), 'error');
+      },
+    });
+  }
+
+  /** Reserva a vaga digitada e, em caso de sucesso, recarrega a lista. */
+  onReserve(): void {
+    const spot = this.spotNumber.trim();
+    if (!spot) {
+      this.showMessage('Informe o número da vaga (ex: A1).', 'error');
+      return;
+    }
+
+    this.loading.set(true);
+    this.parkingService.reserveSpot({ spotNumber: spot }).subscribe({
+      next: (response) => {
+        this.loading.set(false);
+        this.spotNumber = '';
+        this.showMessage(response.message || 'Vaga reservada com sucesso!', 'success');
+        this.loadSpots();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.loading.set(false);
+        this.showMessage(this.extractErrorMessage(error), 'error');
+      },
+    });
+  }
+
+  /** Vagas disponíveis (available === true). */
+  availableSpots(): ParkingSpot[] {
+    return this.spots().filter((spot) => spot.available);
+  }
+
+  /** Converte um erro HTTP em uma mensagem legível em português. */
+  private extractErrorMessage(error: HttpErrorResponse): string {
+    const apiError = error.error as ApiErrorResponse | null;
+
+    if (apiError && typeof apiError.message === 'string' && apiError.message.length > 0) {
+      if (apiError.errors && Object.keys(apiError.errors).length > 0) {
+        const detalhes = Object.values(apiError.errors).join(', ');
+        return `${apiError.message}: ${detalhes}`;
+      }
+      return apiError.message;
+    }
+
+    if (error.status === 0) {
+      return 'Não foi possível conectar ao servidor. Verifique sua conexão.';
+    }
+
+    return `Erro inesperado (${error.status}). Tente novamente.`;
+  }
+
+  private showMessage(text: string, type: MessageType): void {
+    this.message.set(text);
+    this.messageType.set(type);
+  }
 }

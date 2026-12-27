@@ -1,0 +1,80 @@
+<div class="container py-4">
+  <div class="row justify-content-center mb-4">
+    <div class="col-lg-8 text-center">
+      <h1 class="fw-bold text-primary mb-1">🚗 Sistema de Estacionamento</h1>
+      <p class="text-muted mb-0">Reserve sua vaga de forma rápida e simples.</p>
+    </div>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <form (ngSubmit)="onReserve()" class="card shadow-sm border-0 p-4 bg-white">
+        <label for="spotNumber" class="form-label fw-semibold">Número da vaga</label>
+        <input
+          id="spotNumber"
+          type="text"
+          placeholder="Digite o número da vaga (ex: A1)"
+          [(ngModel)]="spotNumber"
+          name="spotNumber"
+          class="form-control mb-3"
+          autocomplete="off"
+          required
+        />
+
+        <button type="submit" [disabled]="loading()" class="btn btn-primary w-100">
+          @if (loading()) {
+            <span
+              class="spinner-border spinner-border-sm me-2"
+              role="status"
+              aria-hidden="true"
+            ></span>
+            Reservando...
+          } @else {
+            ✅ Reservar Vaga
+          }
+        </button>
+      </form>
+
+      @if (message(); as msg) {
+        <div
+          class="alert mt-3 text-center fade show"
+          [class.alert-success]="messageType() === 'success'"
+          [class.alert-danger]="messageType() === 'error'"
+          role="alert"
+        >
+          {{ msg }}
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
+      <h2 class="h5 fw-semibold mb-3 text-center">📍 Vagas disponíveis</h2>
+
+      @if (loading() && spots().length === 0) {
+        <div class="text-center text-muted py-4">
+          <span class="spinner-border me-2" role="status" aria-hidden="true"></span>
+          Carregando vagas...
+        </div>
+      } @else if (availableSpots().length === 0) {
+        <div class="alert alert-secondary text-center" role="status">
+          Nenhuma vaga disponível no momento.
+        </div>
+      } @else {
+        <div class="row g-3 justify-content-center">
+          @for (spot of availableSpots(); track spot.id) {
+            <div class="col-6 col-sm-4 col-md-3">
+              <div class="card h-100 border-success-subtle bg-success-subtle">
+                <div class="card-body text-center py-3">
+                  <span class="badge text-bg-success mb-2">Disponível</span>
+                  <p class="card-title fw-bold mb-0 fs-5">{{ spot.spotNumber }}</p>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
