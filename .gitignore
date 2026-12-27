@@ -1,20 +1,60 @@
+# =========================
+# Maven / Java
+# =========================
+**/target/
+*.class
+hs_err_pid*
+replay_pid*
 
-# Java / Spring Boot
-target/
+# Wrapper Maven (o jar do wrapper não deve ser versionado)
+.mvn/wrapper/maven-wrapper.jar
 
+# =========================
 # Angular / Node
+# =========================
+node_modules/
+.angular/
+dist/
+coverage/
+frontend/src/.angular/
+frontend/src/dist/
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 
+# =========================
 # Environment
+# =========================
 .env
 .env.*
+!.env.example
 
+# =========================
 # IDE
+# =========================
 .idea/
-.vscode/
 *.iml
+.vscode/
+.project
+.classpath
+.settings/
 
+# =========================
+# Sistema operacional
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
 # Logs
+# =========================
 *.log
+
+# =========================
+# Lixo específico do projeto
+# =========================
+.agentbridge/
+*.db
+*.db-shm
+*.db-wal
