@@ -1,0 +1,59 @@
+name: Relatório de Bug
+description: Relate um bug ou comportamento inesperado no sistema.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por contribuir! Preencha o máximo possível para agilizar a correção.
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição do bug
+      description: Descreva de forma clara e objetiva o que aconteceu.
+      placeholder: Ex.: Ao tentar registrar uma saída, a aplicação retorna erro 500.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      description: Liste os passos numerados para reproduzir o problema.
+      placeholder: |
+        1. Acesse a tela de ...
+        2. Clique em ...
+        3. Observe o erro ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Comportamento esperado
+      description: O que você esperava que acontecesse.
+      placeholder: Ex.: O sistema deveria registrar a saída e liberar a vaga.
+    validations:
+      required: true
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Informações sobre o ambiente onde o problema ocorreu.
+      placeholder: |
+        - SO: Windows 11 / Ubuntu 24.04
+        - Navegador: Chrome 130 (se aplicável)
+        - Branch: master
+        - JDK: 17 / Node: 24
+    validations:
+      required: false
+  - type: textarea
+    id: prints
+    attributes:
+      label: Prints e logs
+      description: Cole prints, mensagens de erro ou trechos de log relevantes.
+      placeholder: |
+        ```
+        stack trace ou log aqui
+        ```
+    validations:
+      required: false
